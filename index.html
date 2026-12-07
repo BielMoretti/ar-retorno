@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex, nofollow">
+<title>A.R Express - retorno da autorização</title>
+<style>
+  body { font: 16px/1.5 system-ui, sans-serif; color: #222; max-width: 640px; margin: 40px auto; padding: 0 16px; }
+  .cinza { color: #666; font-size: 14px; }
+  input { font: inherit; width: 100%; box-sizing: border-box; padding: 4px 6px; }
+  button { font: inherit; padding: 4px 10px; cursor: pointer; }
+</style>
+</head>
+<body>
+<h1>A.R Express</h1>
+<p id="msg">Concluindo a autorização...</p>
+<div id="manual" hidden>
+  <p>Se a tela da A.R Express não abriu sozinha, copie o endereço abaixo e envie para a equipe da A.R Express.
+  Ele vale por poucos minutos.</p>
+  <input id="endereco" readonly>
+  <p><button id="copiar">Copiar</button></p>
+</div>
+<p class="cinza">Esta página não guarda nada: ela só repassa a autorização do Mercado Livre para o sistema da
+A.R Express aberto neste computador.</p>
+<script>
+// Repassa code e state do Mercado Livre para o sistema local (http://127.0.0.1:8765/retorno).
+// Só aceita valores no formato esperado, para não repassar nada estranho.
+(function () {
+  var p = new URLSearchParams(location.search);
+  var code = p.get('code') || '';
+  var state = p.get('state') || '';
+  var ok = /^[A-Za-z0-9_.-]{8,200}$/.test(code) && /^[A-Za-z0-9_-]{8,100}$/.test(state);
+  var msg = document.getElementById('msg');
+  if (!ok) {
+    msg.textContent = p.get('error')
+      ? 'O Mercado Livre não concluiu a autorização (' + p.get('error') + '). Tente de novo pelo sistema da A.R Express.'
+      : 'Nenhuma autorização para concluir nesta página.';
+    return;
+  }
+  var destino = 'http://127.0.0.1:8765/retorno?' + new URLSearchParams({code: code, state: state}).toString();
+  document.getElementById('endereco').value = location.href;
+  document.getElementById('copiar').onclick = function () {
+    navigator.clipboard.writeText(location.href);
+    this.textContent = 'Copiado';
+  };
+  // A opção manual aparece antes: se o sistema não estiver aberto neste aparelho (por exemplo, no celular do
+  // vendedor), a abertura automática falha e a pessoa volta e copia o endereço.
+  msg.textContent = 'Autorização recebida. Abrindo o sistema da A.R Express...';
+  document.getElementById('manual').hidden = false;
+  setTimeout(function () { location.assign(destino); }, 600);
+})();
+</script>
+</body>
+</html>
