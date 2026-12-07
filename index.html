@@ -5,51 +5,66 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow">
-<title>A.R Express - retorno da autorização</title>
+<title>A.R Express - autorização do Mercado Livre</title>
 <style>
-  body { font: 16px/1.5 system-ui, sans-serif; color: #222; max-width: 640px; margin: 40px auto; padding: 0 16px; }
+  body { font: 16px/1.5 system-ui, sans-serif; color: #222; max-width: 560px; margin: 32px auto; padding: 0 16px; }
+  h1 { font-size: 22px; margin: 0 0 12px; }
+  .ok { color: #1a7f37; font-weight: bold; }
+  .erro { color: #b42318; }
+  .codigo { font: bold 20px/1.4 ui-monospace, Consolas, monospace; width: 100%; box-sizing: border-box;
+            padding: 10px; border: 2px solid #222; text-align: center; }
+  .botoes { display: flex; gap: 8px; flex-wrap: wrap; margin: 12px 0; }
+  button, a.botao { font: inherit; padding: 10px 14px; cursor: pointer; border: 1px solid #222; background: #fff;
+                    color: #222; text-decoration: none; }
+  button.principal { background: #222; color: #fff; }
   .cinza { color: #666; font-size: 14px; }
-  input { font: inherit; width: 100%; box-sizing: border-box; padding: 4px 6px; }
-  button { font: inherit; padding: 4px 10px; cursor: pointer; }
 </style>
 </head>
 <body>
 <h1>A.R Express</h1>
-<p id="msg">Concluindo a autorização...</p>
-<div id="manual" hidden>
-  <p>Se a tela da A.R Express não abriu sozinha, copie o endereço abaixo e envie para a equipe da A.R Express.
-  Ele vale por poucos minutos.</p>
-  <input id="endereco" readonly>
-  <p><button id="copiar">Copiar</button></p>
-</div>
-<p class="cinza">Esta página não guarda nada: ela só repassa a autorização do Mercado Livre para o sistema da
-A.R Express aberto neste computador.</p>
+<div id="conteudo"><p>Carregando...</p></div>
+<p class="cinza">Esta página não guarda nada. Ela só mostra o código de autorização que o Mercado Livre
+enviou, para você repassar à A.R Express.</p>
+
 <script>
-// Repassa code e state do Mercado Livre para o sistema local (http://127.0.0.1:8765/retorno).
-// Só aceita valores no formato esperado, para não repassar nada estranho.
 (function () {
   var p = new URLSearchParams(location.search);
   var code = p.get('code') || '';
   var state = p.get('state') || '';
-  var ok = /^[A-Za-z0-9_.-]{8,200}$/.test(code) && /^[A-Za-z0-9_-]{8,100}$/.test(state);
-  var msg = document.getElementById('msg');
-  if (!ok) {
-    msg.textContent = p.get('error')
-      ? 'O Mercado Livre não concluiu a autorização (' + p.get('error') + '). Tente de novo pelo sistema da A.R Express.'
-      : 'Nenhuma autorização para concluir nesta página.';
+  var alvo = document.getElementById('conteudo');
+  // Só aceita valores no formato esperado.
+  if (!/^[A-Za-z0-9_.-]{8,200}$/.test(code)) {
+    alvo.innerHTML = p.get('error')
+      ? '<p class="erro">O Mercado Livre não concluiu a autorização. Tente de novo pelo link que a A.R Express enviou.</p>'
+      : '<p>Nenhuma autorização nesta página.</p>';
     return;
   }
-  var destino = 'http://127.0.0.1:8765/retorno?' + new URLSearchParams({code: code, state: state}).toString();
-  document.getElementById('endereco').value = location.href;
+  alvo.innerHTML =
+    '<p class="ok">Autorização feita.</p>' +
+    '<p>Copie o código abaixo e envie para a equipe da A.R Express. <b>Ele vale por poucos minutos e só uma vez.</b></p>' +
+    '<input class="codigo" id="codigo" readonly>' +
+    '<div class="botoes">' +
+      '<button class="principal" id="copiar">Copiar código</button>' +
+      '<a class="botao" id="whats" target="_blank" rel="noopener">Enviar pelo WhatsApp</a>' +
+    '</div>' +
+    '<p class="cinza">Está no computador da A.R Express com o sistema aberto? ' +
+    '<a href="#" id="abrir">Abrir no sistema da A.R</a>.</p>';
+  var campo = document.getElementById('codigo');
+  campo.value = code;
+  campo.onclick = function () { campo.select(); };
   document.getElementById('copiar').onclick = function () {
-    navigator.clipboard.writeText(location.href);
-    this.textContent = 'Copiado';
+    var botao = this;
+    var feito = function () { botao.textContent = 'Copiado!'; };
+    if (navigator.clipboard) {
+      navigator.clipboard.writeText(code).then(feito, function () { campo.select(); document.execCommand('copy'); feito(); });
+    } else { campo.select(); document.execCommand('copy'); feito(); }
   };
-  // A opção manual aparece antes: se o sistema não estiver aberto neste aparelho (por exemplo, no celular do
-  // vendedor), a abertura automática falha e a pessoa volta e copia o endereço.
-  msg.textContent = 'Autorização recebida. Abrindo o sistema da A.R Express...';
-  document.getElementById('manual').hidden = false;
-  setTimeout(function () { location.assign(destino); }, 600);
+  document.getElementById('whats').href =
+    'https://wa.me/?text=' + encodeURIComponent('Código de autorização do Mercado Livre para a A.R Express: ' + code);
+  document.getElementById('abrir').onclick = function (ev) {
+    ev.preventDefault();
+    location.assign('http://127.0.0.1:8765/retorno?' + new URLSearchParams({code: code, state: state}).toString());
+  };
 })();
 </script>
 </body>
