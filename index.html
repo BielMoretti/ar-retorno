@@ -46,9 +46,7 @@ enviou, para você repassar à A.R Express.</p>
     '<div class="botoes">' +
       '<button class="principal" id="copiar">Copiar código</button>' +
       '<a class="botao" id="whats" target="_blank" rel="noopener">Enviar pelo WhatsApp</a>' +
-    '</div>' +
-    '<p class="cinza">Está no computador da A.R Express com o sistema aberto? ' +
-    '<a href="#" id="abrir">Abrir no sistema da A.R</a>.</p>';
+    '</div>';
   var campo = document.getElementById('codigo');
   campo.value = code;
   campo.onclick = function () { campo.select(); };
@@ -61,10 +59,6 @@ enviou, para você repassar à A.R Express.</p>
   };
   document.getElementById('whats').href =
     'https://wa.me/?text=' + encodeURIComponent('Código de autorização do Mercado Livre para a A.R Express: ' + code);
-  document.getElementById('abrir').onclick = function (ev) {
-    ev.preventDefault();
-    location.assign('http://127.0.0.1:8765/retorno?' + new URLSearchParams({code: code, state: state}).toString());
-  };
 })();
 </script>
 </body>
